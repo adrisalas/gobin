@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 	"strconv"
 )
@@ -19,8 +18,7 @@ func binView(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	msg := fmt.Sprintf("Displaying bin: %d", id)
-	w.Write([]byte(msg))
+	fmt.Fprintf(w, "Displaying bin: %d", id)
 }
 
 func newBinForm(w http.ResponseWriter, r *http.Request) {
@@ -30,16 +28,4 @@ func newBinForm(w http.ResponseWriter, r *http.Request) {
 func createBin(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte("Creating bin..."))
-}
-
-func main() {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", homeHandler)
-	mux.HandleFunc("GET /bin/view/{id}", binView)
-	mux.HandleFunc("GET /bin/create", newBinForm)
-	mux.HandleFunc("POST /bin/create", createBin)
-
-	log.Printf("Starting server on :4000\n")
-	err := http.ListenAndServe(":4000", mux)
-	log.Fatal(err)
 }
