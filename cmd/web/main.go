@@ -2,8 +2,9 @@ package main
 
 import (
 	"flag"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"path/filepath"
 )
 
@@ -12,25 +13,38 @@ type config struct {
 	staticDir string
 }
 
+type application struct {
+	logger *slog.Logger
+}
+
 func main() {
 	var cfg config
-	flag.StringVar(&cfg.port, "port", ":4000", "HTTP network port")
+	flag.StringVar(&cfg.port, "port", ":8080", "HTTP network port")
 	flag.StringVar(&cfg.staticDir, "staticDir", "./assets/static/", "static folder directory")
 	flag.Parse()
+
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level:     slog.LevelInfo,
+		AddSource: true,
+	}))
+	app := &application{
+		logger: logger,
+	}
 
 	mux := http.NewServeMux()
 
 	fileServer := http.FileServer(neuteredFileSystem{http.Dir(cfg.staticDir)})
 	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
 
-	mux.HandleFunc("GET /{$}", homeHandler)
-	mux.HandleFunc("GET /bin/view/{id}", binView)
-	mux.HandleFunc("GET /bin/create", newBinForm)
-	mux.HandleFunc("POST /bin/create", createBin)
+	mux.HandleFunc("GET /{$}", app.home)
+	mux.HandleFunc("GET /bin/view/{id}", app.binView)
+	mux.HandleFunc("GET /bin/create", app.newBinForm)
+	mux.HandleFunc("POST /bin/create", app.createBin)
 
-	log.Printf("Starting server on %s\n", cfg.port)
+	logger.Info("Starting server", slog.String("port", cfg.port))
 	err := http.ListenAndServe(cfg.port, mux)
-	log.Fatal(err)
+	logger.Error(err.Error())
+	os.Exit(1)
 }
 
 type neuteredFileSystem struct {
