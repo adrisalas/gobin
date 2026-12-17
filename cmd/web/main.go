@@ -15,6 +15,7 @@ type config struct {
 
 type application struct {
 	logger *slog.Logger
+	config *config
 }
 
 func main() {
@@ -27,22 +28,15 @@ func main() {
 		Level:     slog.LevelInfo,
 		AddSource: true,
 	}))
+
 	app := &application{
 		logger: logger,
+		config: &cfg,
 	}
 
-	mux := http.NewServeMux()
-
-	fileServer := http.FileServer(neuteredFileSystem{http.Dir(cfg.staticDir)})
-	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
-
-	mux.HandleFunc("GET /{$}", app.home)
-	mux.HandleFunc("GET /bin/view/{id}", app.binView)
-	mux.HandleFunc("GET /bin/create", app.newBinForm)
-	mux.HandleFunc("POST /bin/create", app.createBin)
-
 	logger.Info("Starting server", slog.String("port", cfg.port))
-	err := http.ListenAndServe(cfg.port, mux)
+
+	err := http.ListenAndServe(cfg.port, app.routes())
 	logger.Error(err.Error())
 	os.Exit(1)
 }

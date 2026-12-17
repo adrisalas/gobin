@@ -1,0 +1,17 @@
+package main
+
+import "net/http"
+
+func (app *application) routes() *http.ServeMux {
+	mux := http.NewServeMux()
+
+	fileServer := http.FileServer(neuteredFileSystem{http.Dir(cfg.staticDir)})
+	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
+
+	mux.HandleFunc("GET /{$}", app.home)
+	mux.HandleFunc("GET /bin/view/{id}", app.binView)
+	mux.HandleFunc("GET /bin/create", app.newBinForm)
+	mux.HandleFunc("POST /bin/create", app.createBin)
+
+	return mux
+}
