@@ -1,15 +1,26 @@
 package main
 
 import (
+	"flag"
 	"log"
 	"net/http"
 	"path/filepath"
 )
 
+type config struct {
+	port      string
+	staticDir string
+}
+
 func main() {
+	var cfg config
+	flag.StringVar(&cfg.port, "port", ":4000", "HTTP network port")
+	flag.StringVar(&cfg.staticDir, "staticDir", "./assets/static/", "static folder directory")
+	flag.Parse()
+
 	mux := http.NewServeMux()
 
-	fileServer := http.FileServer(neuteredFileSystem{http.Dir("./assets/static/")})
+	fileServer := http.FileServer(neuteredFileSystem{http.Dir(cfg.staticDir)})
 	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
 
 	mux.HandleFunc("GET /{$}", homeHandler)
@@ -17,8 +28,8 @@ func main() {
 	mux.HandleFunc("GET /bin/create", newBinForm)
 	mux.HandleFunc("POST /bin/create", createBin)
 
-	log.Printf("Starting server on :4000\n")
-	err := http.ListenAndServe(":4000", mux)
+	log.Printf("Starting server on %s\n", cfg.port)
+	err := http.ListenAndServe(cfg.port, mux)
 	log.Fatal(err)
 }
 
