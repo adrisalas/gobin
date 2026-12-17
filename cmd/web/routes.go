@@ -1,11 +1,15 @@
 package main
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/adrisalas/gobin/internal/utils"
+)
 
 func (app *application) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 
-	fileServer := http.FileServer(neuteredFileSystem{http.Dir(app.cfg.staticDir)})
+	fileServer := http.FileServer(utils.NeuteredFileSystem{FS: http.Dir(app.cfg.staticDir)})
 	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
 
 	mux.HandleFunc("GET /{$}", app.home)
