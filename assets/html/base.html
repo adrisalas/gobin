@@ -1,0 +1,21 @@
+{{define "base"}}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{template "title" .}} - gobin</title>
+  </head>
+  <body>
+    <header>
+      <h1><a href="/">Gobin</a></h1>
+    </header>
+    {{block "nav" .}}
+      <nav>default nav content (in case no nav provided in templates)</nav>
+    {{end}}
+    <main>{{template "main" .}}</main>
+    <footer>
+        Powered by <a href="https://go.dev/">Go</a>
+    </footer>
+  </body>
+</html>
+{{end}}

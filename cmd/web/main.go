@@ -7,6 +7,10 @@ import (
 
 func main() {
 	mux := http.NewServeMux()
+
+	fileServer := http.FileServer(http.Dir("./assets/static/"))
+	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
+
 	mux.HandleFunc("GET /{$}", homeHandler)
 	mux.HandleFunc("GET /bin/view/{id}", binView)
 	mux.HandleFunc("GET /bin/create", newBinForm)
