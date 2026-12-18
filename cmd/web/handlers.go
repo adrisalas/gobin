@@ -1,42 +1,80 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"text/template"
+	"uuid"
+
+	"github.com/adrisalas/gobin/internal/models"
 )
 
 func (app *application) home(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Server", "Go")
+	bins, err := app.bins.Latest()
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+
+	for _, bin := range bins {
+		fmt.Fprintf(w, "%+v\n", bin)
+	}
+	// files := []string{
+	// 	"./assets/html/base.html",
+	// 	"./assets/html/partials/nav.html",
+	// 	"./assets/html/pages/home.html",
+	// }
+
+	// ts, err := template.ParseFiles(files...)
+	// if err != nil {
+	// 	app.serverError(w, r, err)
+	// 	return
+	// }
+
+	// err = ts.ExecuteTemplate(w, "base", nil)
+	// if err != nil {
+	// 	app.serverError(w, r, err)
+	// 	return
+	// }
+}
+
+func (app *application) binView(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil || id == uuid.Nil() {
+		http.NotFound(w, r)
+		return
+	}
+
+	bin, err := app.bins.Get(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, models.ErrNoRecord):
+			http.NotFound(w, r)
+		default:
+			app.serverError(w, r, err)
+		}
+	}
 
 	files := []string{
 		"./assets/html/base.html",
 		"./assets/html/partials/nav.html",
-		"./assets/html/pages/home.html",
+		"./assets/html/pages/view.html",
 	}
-
 	ts, err := template.ParseFiles(files...)
 	if err != nil {
 		app.serverError(w, r, err)
 		return
 	}
 
-	err = ts.ExecuteTemplate(w, "base", nil)
+	data := templateData{
+		Bin: bin,
+	}
+	err = ts.ExecuteTemplate(w, "base", data)
 	if err != nil {
 		app.serverError(w, r, err)
-		return
 	}
-}
-
-func (app *application) binView(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.Atoi(r.PathValue("id"))
-	if err != nil || id < 1 {
-		http.NotFound(w, r)
-		return
-	}
-
-	fmt.Fprintf(w, "Displaying bin: %d", id)
 }
 
 func (app *application) newBinForm(w http.ResponseWriter, r *http.Request) {
@@ -44,6 +82,14 @@ func (app *application) newBinForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *application) createBin(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusCreated)
-	w.Write([]byte("Creating bin..."))
+	title := "0 test"
+	content := "some dummy content for text generic"
+	daysToExpire := 7
+
+	id, err := app.bins.Insert(title, content, daysToExpire)
+	if err != nil {
+		app.serverError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, fmt.Sprintf("/bin/view/%v", id), http.StatusSeeOther)
 }
